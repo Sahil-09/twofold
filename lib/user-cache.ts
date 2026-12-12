@@ -1,12 +1,13 @@
 import { db } from "./db";
 import { redis } from "./redis";
-import type { Theme, UserDoc } from "./types";
+import type { Layout, Theme, UserDoc } from "./types";
 
 export type CurrentUser = {
   id: string;
   email: string;
   displayName: string;
   theme: Theme;
+  layout: Layout;
   notifyPartnerUpdates: boolean;
   surpriseMode: boolean;
   autoParse: boolean;
@@ -44,6 +45,7 @@ function mapUserDoc(user: UserDoc): CurrentUser {
     email: user.email,
     displayName: user.displayName,
     theme: user.theme ?? "system",
+    layout: user.layout ?? "list",
     notifyPartnerUpdates: user.notifyPartnerUpdates !== false,
     surpriseMode: user.surpriseMode !== false,
     autoParse: user.autoParse !== false,

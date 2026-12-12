@@ -121,7 +121,8 @@ Three destinations, one mobile shell (fixed header + floating bottom nav).
   device's push subscription), Partner updates (`notifyPartnerUpdates`, silent when off), Surprise Mode
   (`surpriseMode`) and Automatic Link Scraper (`autoParse`). Every user-visible rule is a real toggle;
   no decorative "Always on" chips.
-- Mobile-first layout, installable PWA, works on desktop.
+- Mobile-first layout, installable PWA, works on desktop. Cards have a list/grid view switch
+  inline with the list filters, stored per account alongside the theme.
 
 ## Files (rough)
 

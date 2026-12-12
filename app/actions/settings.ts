@@ -5,8 +5,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser, invalidateUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { rememberLayout } from "@/lib/layout";
 import { rememberTheme } from "@/lib/theme";
-import type { PushSubDoc, Theme, UserDoc } from "@/lib/types";
+import type { Layout, PushSubDoc, Theme, UserDoc } from "@/lib/types";
 
 export async function saveSettings(formData: FormData): Promise<void> {
   const user = await requireUser();
@@ -30,6 +31,16 @@ export async function setTheme(theme: Theme): Promise<void> {
   await db().collection<UserDoc>("users").updateOne({ _id: user.id }, { $set: { theme } });
   await invalidateUser(user.id);
   await rememberTheme(theme);
+  revalidatePath("/");
+  revalidatePath("/settings");
+}
+
+export async function setLayout(layout: Layout): Promise<void> {
+  const user = await requireUser();
+  if (!["list", "grid"].includes(layout)) return;
+  await db().collection<UserDoc>("users").updateOne({ _id: user.id }, { $set: { layout } });
+  await invalidateUser(user.id);
+  await rememberLayout(layout);
   revalidatePath("/");
   revalidatePath("/settings");
 }

@@ -41,7 +41,7 @@ export default async function FulfilledPage() {
               {given.length > 0 ? (
                 <section>
                   <h2 className="text-label-md font-bold text-on-surface-variant uppercase tracking-wider mb-2">Given by you</h2>
-                  <div className="stagger flex flex-col gap-3">
+                  <div className="card-list stagger flex flex-col gap-3">
                     {given.map((item) => (
                       <ItemCard key={item.id} item={item} mine={false} partnerName={partnerName ?? undefined} settled />
                     ))}
@@ -52,7 +52,7 @@ export default async function FulfilledPage() {
               {own.length > 0 ? (
                 <section>
                   <h2 className="text-label-md font-bold text-on-surface-variant uppercase tracking-wider mb-2">Off your list</h2>
-                  <div className="stagger flex flex-col gap-3">
+                  <div className="card-list stagger flex flex-col gap-3">
                     {own.map((item) => (
                       <ItemCard key={item.id} item={item} mine />
                     ))}

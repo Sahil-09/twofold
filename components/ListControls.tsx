@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { ListSort, ListState } from "@/lib/list";
 import { PRIORITIES } from "@/lib/priority";
-import type { Priority } from "@/lib/types";
+import type { Layout, Priority } from "@/lib/types";
 import { Icon } from "./icons";
+import { LayoutToggle } from "./LayoutToggle";
 
 const SORTS: { value: ListSort; label: string }[] = [
   { value: "wanted", label: "Most wanted" },
@@ -64,6 +65,7 @@ export function ListControls({
   sort,
   showState,
   showPriceSort,
+  layout,
 }: {
   total: number;
   shown: number;
@@ -73,6 +75,7 @@ export function ListControls({
   sort: ListSort;
   showState: boolean;
   showPriceSort: boolean;
+  layout: Layout;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -197,6 +200,8 @@ export function ListControls({
             {shown} of {total}
           </span>
         ) : null}
+
+        <LayoutToggle value={layout} />
       </div>
     </div>
   );

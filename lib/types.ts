@@ -1,5 +1,8 @@
 export type Theme = "light" | "dark" | "system";
 
+/** How the wish cards are laid out. Absent on the user doc means a single list column. */
+export type Layout = "list" | "grid";
+
 /** Most wanted first; the string values are the form's values, the order is in lib/priority.ts. */
 export type Priority = "everyday" | "toppick" | "nice" | "worth" | "dream";
 
@@ -9,6 +12,8 @@ export type UserDoc = {
   passwordHash: string;
   displayName: string;
   theme: Theme;
+  /** Absent means list. */
+  layout?: Layout;
   /** Absent means on: only an explicit `false` mutes partner activity. */
   notifyPartnerUpdates?: boolean;
   /** Absent means on. Off lets the owner see claims on their own list. */

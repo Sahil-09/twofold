@@ -41,7 +41,7 @@ export function ItemCard({
   const added = shortDate(item.createdAt);
 
   const store = host ? (
-    <span className="text-label-sm font-medium text-outline">{host}</span>
+    <span className="layout-store-full text-label-sm font-medium text-outline">{host}</span>
   ) : null;
 
   const storeLink = host ? (
@@ -50,7 +50,7 @@ export function ItemCard({
         href={item.url}
         target="_blank"
         rel="noreferrer noopener"
-        className="text-label-sm font-medium tracking-wide text-outline"
+        className="layout-store-full text-label-sm font-medium tracking-wide text-outline"
       >
         {host}
       </a>
@@ -59,13 +59,18 @@ export function ItemCard({
     )
   ) : null;
 
+  // The wide list shows the shop next to the priority chip; a narrow grid card shows it under the title.
+  const compactStore = host ? (
+    <span className="layout-store truncate text-label-sm text-outline">{host}</span>
+  ) : null;
+
   if (mine) {
     return (
       <article
         id={`item-${item.id}`}
-        className="group card flex scroll-mt-20 flex-col gap-4 rounded-3xl p-5 transition duration-300 hover:shadow-float active:scale-[0.995]"
+        className="wish-card group card flex scroll-mt-20 flex-col gap-[var(--card-gap)] rounded-3xl p-[var(--card-pad)] transition duration-300 hover:shadow-float active:scale-[0.995]"
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="item-meta flex items-center justify-between gap-3">
           <span className={`chip ${tone.filled}`}>
             <Icon name={priorityIcon(item.priority)} className="h-3.5 w-3.5" />
             {priorityLabel(item.priority)}
@@ -74,13 +79,13 @@ export function ItemCard({
           {storeLink}
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-surface-low shadow-sm">
-            <Link href={`/item/${item.id}`} className="block h-24 w-24">
+        <div className="item-top flex items-center gap-4">
+          <div className="relative h-[var(--thumb-h)] w-[var(--thumb-w)] shrink-0 overflow-hidden rounded-2xl bg-surface-low shadow-sm">
+            <Link href={`/item/${item.id}`} className="block h-[var(--thumb-h)] w-[var(--thumb-w)]">
               <Thumb
                 src={item.imageUrl}
                 alt={item.title}
-                className="h-24 w-24 transition-transform duration-500 group-hover:scale-105"
+                className="h-[var(--thumb-h)] w-[var(--thumb-w)] transition-transform duration-500 group-hover:scale-105"
               />
             </Link>
             {item.claim?.bought ? (
@@ -91,11 +96,12 @@ export function ItemCard({
           </div>
 
           <div className="min-w-0 flex-1">
-            <h2 className="line-clamp-2 text-title-md font-bold leading-snug">{item.title}</h2>
-            <div className="mt-1 flex items-baseline gap-2">
+            <h2 className="item-title line-clamp-2 text-title-md font-bold leading-snug">{item.title}</h2>
+            {compactStore}
+            <div className="item-price-row mt-1 flex items-baseline gap-2">
               {item.price ? (
                 <span
-                  className={`text-headline-sm font-bold ${
+                  className={`item-price text-headline-sm font-bold ${
                     item.claim ? "text-primary" : "text-on-surface"
                   }`}
                 >
@@ -109,7 +115,7 @@ export function ItemCard({
                 <span className="text-label-sm text-outline">at your target</span>
               ) : null}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-on-surface-variant">
+            <div className="layout-secondary mt-2 flex items-center gap-1.5 text-on-surface-variant">
               <Icon name="hourglass" className="h-3.5 w-3.5" />
               <span className="text-label-sm">
                 Added {added}
@@ -120,7 +126,7 @@ export function ItemCard({
         </div>
 
         {item.note ? (
-          <div className="rounded-2xl bg-surface-low p-3">
+          <div className="layout-secondary rounded-2xl bg-surface-low p-3">
             <p className="text-label-sm italic text-on-surface-variant">“{item.note}”</p>
           </div>
         ) : null}
@@ -145,7 +151,7 @@ export function ItemCard({
           </div>
         ) : null}
 
-        <div className="flex items-center justify-between pt-1">
+        <div className="item-footer flex items-center justify-between pt-1">
           <div className="flex min-w-0 items-center gap-2">
             <span className="chip bg-surface-low text-on-surface-variant">
               {item.archivedAt ? (
@@ -206,11 +212,11 @@ export function ItemCard({
   return (
     <article
       id={`item-${item.id}`}
-      className="group card flex scroll-mt-20 flex-col gap-3 rounded-3xl p-5 transition duration-300 hover:shadow-float active:scale-[0.995]"
+      className="wish-card group card flex scroll-mt-20 flex-col gap-[var(--card-gap-tight)] rounded-3xl p-[var(--card-pad)] transition duration-300 hover:shadow-float active:scale-[0.995]"
     >
-      <div className="relative h-48 w-full overflow-hidden rounded-2xl bg-surface-low">
+      <div className="relative h-[var(--card-hero)] w-full overflow-hidden rounded-2xl bg-surface-low">
         <a href={item.url} target="_blank" rel="noreferrer noopener" className="block h-full w-full">
-          <Thumb src={item.imageUrl} alt={item.title} className="h-48 w-full" />
+          <Thumb src={item.imageUrl} alt={item.title} className="h-[var(--card-hero)] w-full" />
         </a>
 
         <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-surface-lowest/90 px-2.5 py-1 shadow-sm backdrop-blur-md">
@@ -229,25 +235,26 @@ export function ItemCard({
             href={item.url}
             target="_blank"
             rel="noreferrer noopener"
-            className="chip absolute right-3 top-3 bg-surface-lowest/90 text-on-surface-variant shadow-sm backdrop-blur-md"
+            className="chip layout-store-full absolute right-3 top-3 bg-surface-lowest/90 text-on-surface-variant shadow-sm backdrop-blur-md"
           >
             {host}
           </a>
         ) : null}
       </div>
 
-      <div className="flex items-start justify-between gap-2 pt-1">
+      <div className="item-title-row flex items-start justify-between gap-2 pt-1">
         <span className="min-w-0">
-          <span className="block truncate text-title-md font-semibold">{item.title}</span>
-          <span className="mt-0.5 block truncate text-label-sm text-outline">
+          <span className="item-title block truncate text-title-md font-semibold">{item.title}</span>
+          {compactStore}
+          <span className="layout-secondary mt-0.5 block truncate text-label-sm text-outline">
             Added {added}
             {item.occasion?.label ? ` for ${item.occasion.label}` : ""}
             {hitTarget ? " · at your target" : ""}
           </span>
         </span>
-        <span className="flex shrink-0 items-baseline gap-2">
+        <span className="item-price-row flex shrink-0 items-baseline gap-2">
           {item.price ? (
-            <span className="text-title-md font-bold text-primary">
+            <span className="item-price text-title-md font-bold text-primary">
               {money(item.price.amount, item.price.currency)}
             </span>
           ) : null}
@@ -258,7 +265,7 @@ export function ItemCard({
       </div>
 
       {item.note ? (
-        <div className="rounded-2xl bg-surface-low p-3">
+        <div className="layout-secondary rounded-2xl bg-surface-low p-3">
           <p className="text-label-sm italic text-on-surface-variant">
             “{item.note}” — {partnerName ?? "them"}
           </p>

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import { cookies } from "next/headers";
+import { isLayout, LAYOUT_COOKIE } from "@/lib/layout";
 import { isTheme, THEME_COOKIE } from "@/lib/theme";
 import { Splash } from "@/components/Splash";
 import "./globals.css";
@@ -31,11 +32,14 @@ const themeScript = `(function(){try{var t=document.documentElement.dataset.them
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Cookie only: a database read here used to hold back every navigation's first paint.
-  const remembered = (await cookies()).get(THEME_COOKIE)?.value;
+  const jar = await cookies();
+  const remembered = jar.get(THEME_COOKIE)?.value;
   const theme = isTheme(remembered) ? remembered : "system";
+  const rememberedLayout = jar.get(LAYOUT_COOKIE)?.value;
+  const layout = isLayout(rememberedLayout) ? rememberedLayout : "list";
 
   return (
-    <html lang="en" data-theme={theme} suppressHydrationWarning>
+    <html lang="en" data-theme={theme} data-layout={layout} suppressHydrationWarning>
       <head>
         <Script id="theme" strategy="beforeInteractive">
           {themeScript}

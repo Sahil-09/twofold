@@ -174,6 +174,7 @@ export default async function HomePage({
               sort={sort}
               showState={theirs}
               showPriceSort={Boolean(currency)}
+              layout={user.layout}
             />
           ) : null}
 
@@ -198,7 +199,7 @@ export default async function HomePage({
               </p>
             </div>
           ) : (
-            <div className="stagger flex flex-col gap-4">
+            <div className="card-list stagger flex flex-col gap-4">
               {shown.map((item) => (
                 <ItemCard
                   key={item.id}
