@@ -106,24 +106,24 @@ export default async function HomePage({
                       {partnerReveals ? null : <span aria-hidden>🤫</span>}
                     </p>
                   </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-surface-lowest/80 px-3 py-2 backdrop-blur-sm">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary-fixed text-primary">
+                        <Icon name="gift" className="h-3.5 w-3.5" />
+                      </span>
+                      <p className="text-label-md leading-snug text-on-surface">
+                        <span className="font-bold text-primary">
+                          {reserved} {reserved === 1 ? "item" : "items"} reserved
+                        </span>{" "}
+                        by you • {partnerReveals ? `visible to ${owner}` : "Secret surprises safe"}
+                      </p>
+                    </div>
+                    <Icon name="checkCircle" className="ml-2 h-4 w-4 shrink-0 text-primary" />
+                  </div>
                 </div>
                 <div className="pointer-events-none absolute -bottom-10 -right-8 h-36 w-36 rounded-full bg-primary-fixed/40 blur-2xl" />
                 <div className="pointer-events-none absolute -left-6 -top-6 h-28 w-28 rounded-full bg-secondary-container/30 blur-xl" />
-              </div>
-
-              <div className="flex items-center justify-between rounded-full bg-surface-lowest px-4 py-3 shadow-rest">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary-fixed text-primary">
-                    <Icon name="gift" className="h-3.5 w-3.5" />
-                  </span>
-                  <p className="truncate text-label-md text-on-surface">
-                    <span className="font-bold text-primary">
-                      {reserved} {reserved === 1 ? "item" : "items"} reserved
-                    </span>{" "}
-                    by you • {partnerReveals ? `visible to ${owner}` : "Secret surprises safe"}
-                  </p>
-                </div>
-                <Icon name="checkCircle" className="ml-2 h-4 w-4 shrink-0 text-primary" />
               </div>
             </>
           ) : (
