@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { recordActivity } from "@/lib/activity";
 import { requireUser } from "@/lib/auth";
 import { addComment } from "@/lib/comments";
+import { invalidateOwnerList } from "@/lib/item-cache";
 import { getVisibleItem } from "@/lib/items";
 import { CommentInput } from "@/lib/schema";
 
@@ -16,6 +17,8 @@ export async function addCommentAction(itemId: unknown, formData: FormData): Pro
   if (!item) return;
 
   await addComment(user.id, item._id, parsed.data.body);
+  // Comments ride inside the cached list payload now; without this the note is invisible until TTL.
+  await invalidateOwnerList(item.ownerId);
   await recordActivity(
     user,
     "commented",

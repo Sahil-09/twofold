@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { markPartnerSeenAction } from "@/app/actions/settings";
 import { AddWish } from "@/components/AddWish";
 import { BottomNav } from "@/components/BottomNav";
@@ -8,10 +9,11 @@ import { ListControls } from "@/components/ListControls";
 import { OnMount } from "@/components/OnMount";
 import { Reservations } from "@/components/Reservations";
 import { ScrollToHash } from "@/components/ScrollToHash";
+import { HomeMainSkeleton, PartnerMainSkeleton } from "@/components/skeletons";
 import { unreadActivityCount } from "@/lib/activity";
 import { getPartner, requireUser } from "@/lib/auth";
 import { money } from "@/lib/format";
-import { getList, partnerHasNew } from "@/lib/items";
+import { getList, partnerHasNew, type ListView } from "@/lib/items";
 import { applyList, singleCurrency, type ListSort, type ListState } from "@/lib/list";
 import { PRIORITY_ORDER } from "@/lib/priority";
 import type { Priority } from "@/lib/types";
@@ -36,19 +38,78 @@ export default async function HomePage({
     searchParams,
     unreadActivityCount(user.id),
   ]);
+
   const tab = single(params.tab);
-  const q = single(params.q);
-  const rawPriority = single(params.priority);
-  const rawState = single(params.state);
-  const rawSort = single(params.sort);
   const theirs = tab === "theirs" && partner !== null;
   const partnerReveals = theirs && partner?.surpriseMode === false;
-  const [list, hasNew] = await Promise.all([
-    getList(user.id, theirs && partner ? partner.id : user.id, !theirs && user.surpriseMode === false),
+
+  // Fire the list fetch now so it overlaps the shell query below; ListSection awaits it
+  // inside the Suspense boundary.
+  const listPromise = getList(
+    user.id,
+    theirs && partner ? partner.id : user.id,
+    !theirs && user.surpriseMode === false,
+  );
+  const hasNew =
     partner && !theirs && user.notifyPartnerUpdates
-      ? partnerHasNew(user.id, user.partnerSeenAt)
-      : false,
-  ]);
+      ? await partnerHasNew(user.id, user.partnerSeenAt)
+      : false;
+
+  return (
+    <>
+      <Header user={user} section={theirs ? "Partners List" : "My List"} unread={unread} />
+
+      {/*
+        Keyed by tab: a search-param change on the same route would otherwise keep the old
+        tab visible during the transition (loading.tsx never fires), so remounting the
+        boundary is what makes the correct skeleton appear the moment the tab switches.
+        Filter changes keep the same key, so they swap in place without a skeleton flash.
+      */}
+      <Suspense
+        key={theirs ? "theirs" : "mine"}
+        fallback={theirs ? <PartnerMainSkeleton /> : <HomeMainSkeleton />}
+      >
+        <ListSection
+          user={user}
+          partner={partner}
+          theirs={theirs}
+          partnerReveals={partnerReveals}
+          q={single(params.q)}
+          rawPriority={single(params.priority)}
+          rawState={single(params.state)}
+          rawSort={single(params.sort)}
+          listPromise={listPromise}
+        />
+      </Suspense>
+
+      <BottomNav active={theirs ? "theirs" : "mine"} hasNew={hasNew} />
+    </>
+  );
+}
+
+async function ListSection({
+  user,
+  partner,
+  theirs,
+  partnerReveals,
+  q,
+  rawPriority,
+  rawState,
+  rawSort,
+  listPromise,
+}: {
+  user: Awaited<ReturnType<typeof requireUser>>;
+  partner: Awaited<ReturnType<typeof getPartner>>;
+  theirs: boolean;
+  partnerReveals: boolean;
+  q: string | undefined;
+  rawPriority: string | undefined;
+  rawState: string | undefined;
+  rawSort: string | undefined;
+  listPromise: Promise<ListView>;
+}) {
+  const list = await listPromise;
+
   const owner = theirs && partner ? partner.displayName : user.displayName;
   const firstCurrency = list.items.find((item) => item.price)?.price?.currency;
   const total = list.items.reduce((sum, item) => sum + (item.price?.amount ?? 0), 0);
@@ -65,9 +126,6 @@ export default async function HomePage({
   const shown = applyList(list.items, { q, priority, state, sort });
 
   return (
-    <>
-      <Header user={user} section={theirs ? "Partners List" : "My List"} unread={unread} />
-
       <main className="page-enter mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-28 pt-16">
         <div className="flex flex-col gap-6 pb-4 pt-3">
           {theirs ? <OnMount action={markPartnerSeenAction} /> : null}
@@ -212,12 +270,7 @@ export default async function HomePage({
           )}
 
           {!theirs && user.surpriseMode ? <Reservations tokens={list.reservations} /> : null}
-
-
         </div>
       </main>
-
-      <BottomNav active={theirs ? "theirs" : "mine"} hasNew={hasNew} />
-    </>
   );
 }

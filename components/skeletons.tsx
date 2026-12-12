@@ -81,10 +81,8 @@ function RowCardSkeleton() {
   );
 }
 
-export function HomeSkeleton() {
+export function HomeMainSkeleton() {
   return (
-    <>
-      <HeaderSkeleton title="w-28" />
       <main
         aria-busy="true"
         className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-28 pt-16"
@@ -111,16 +109,22 @@ export function HomeSkeleton() {
           </div>
         </div>
       </main>
+  );
+}
+
+export function HomeSkeleton() {
+  return (
+    <>
+      <HeaderSkeleton title="w-28" />
+      <HomeMainSkeleton />
       <NavSkeleton />
     </>
   );
 }
 
 /** The partner tab: hero banner, reserved summary, filters, horizontal cards. */
-export function PartnerSkeleton() {
+export function PartnerMainSkeleton() {
   return (
-    <>
-      <HeaderSkeleton title="w-32" />
       <main
         aria-busy="true"
         className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-28 pt-16"
@@ -161,6 +165,14 @@ export function PartnerSkeleton() {
           </div>
         </div>
       </main>
+  );
+}
+
+export function PartnerSkeleton() {
+  return (
+    <>
+      <HeaderSkeleton title="w-32" />
+      <PartnerMainSkeleton />
       <NavSkeleton active="theirs" />
     </>
   );

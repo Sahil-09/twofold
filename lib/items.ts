@@ -1,5 +1,5 @@
 ﻿import { randomUUID } from "node:crypto";
-import { loadComments } from "./comments";
+import { groupComments, loadComments } from "./comments";
 import { db } from "./db";
 import { getOwnerListRaw, invalidateOwnerList } from "./item-cache";
 import type { ClaimDoc, ItemDoc, UserDoc } from "./types";
@@ -23,8 +23,8 @@ export async function getList(
 
   if (wanted.length === 0) return { items: [], reservations: [] };
 
-  const claims = raw.claims.filter((c) => !c.deletedAt && wanted.some((i) => i._id === c.itemId));
-
+  const wantedIds = new Set(wanted.map((i) => i._id));
+  const claims = raw.claims.filter((c) => !c.deletedAt && wantedIds.has(c.itemId));
   const mine = new Map(claims.filter((c) => c.claimantId === viewerId).map((c) => [c.itemId, c]));
 
   // A secret item never reaches the partner, unless they reserved it before it was made secret —
@@ -35,7 +35,8 @@ export async function getList(
     (a, b) => priorityRank(a.priority) - priorityRank(b.priority) || +b.createdAt - +a.createdAt,
   );
 
-  const comments = await loadComments(items.map((item) => item._id), ownerId);
+  // Notes ship inside the cached raw payload, so a cache hit costs no Mongo round trip here.
+  const comments = groupComments(raw.comments, ownerId);
   const withNotes = (view: ItemView): ItemView => ({ ...view, comments: comments.get(view.id) });
 
   if (viewerId === ownerId) {
@@ -62,31 +63,37 @@ export async function getList(
 
 /** Fulfilled wishes: your archived items + the partner's items you gifted. */
 export async function getFulfilled(viewerId: string, partnerId: string | null) {
-  const own = await db()
-    .collection<ItemDoc>("items")
-    .find({ ownerId: viewerId, status: "archived", deletedAt: { $exists: false } })
-    .sort({ updatedAt: -1 })
-    .toArray();
-  const givenIds = partnerId
-    ? (await db()
-        .collection<ClaimDoc>("claims")
-        .find({ claimantId: viewerId, archivedAt: { $exists: true }, deletedAt: { $exists: false } })
-        .toArray()).map((c) => c.itemId)
-    : [];
-  const claimsByItem = new Map(
-    (await db()
+  const [own, givenIds] = await Promise.all([
+    db()
+      .collection<ItemDoc>("items")
+      .find({ ownerId: viewerId, status: "archived", deletedAt: { $exists: false } })
+      .sort({ updatedAt: -1 })
+      .toArray(),
+    partnerId
+      ? db()
+          .collection<ClaimDoc>("claims")
+          .find({ claimantId: viewerId, archivedAt: { $exists: true }, deletedAt: { $exists: false } })
+          .toArray()
+          .then((claims) => claims.map((c) => c.itemId))
+      : [],
+  ]);
+  const givenIdsArray = Array.isArray(givenIds) ? givenIds : [];
+  
+  // Both queries key off givenIdsArray alone, so they share one round of waiting.
+  const [claimsByItem, given] = await Promise.all([
+    db()
       .collection<ClaimDoc>("claims")
-      .find({ itemId: { $in: givenIds }, deletedAt: { $exists: false } })
-      .toArray())
-      .map((c) => [c.itemId, c]),
-  );
-  const given = givenIds.length
-    ? await db()
-        .collection<ItemDoc>("items")
-        .find({ _id: { $in: givenIds }, ownerId: partnerId!, deletedAt: { $exists: false } })
-        .sort({ updatedAt: -1 })
-        .toArray()
-    : [];
+      .find({ itemId: { $in: givenIdsArray }, deletedAt: { $exists: false } })
+      .toArray()
+      .then((claims) => new Map(claims.map((c) => [c.itemId, c]))),
+    givenIdsArray.length
+      ? db()
+          .collection<ItemDoc>("items")
+          .find({ _id: { $in: givenIdsArray }, ownerId: partnerId!, deletedAt: { $exists: false } })
+          .sort({ updatedAt: -1 })
+          .toArray()
+      : [],
+  ]);
   const [ownComments, givenComments] = await Promise.all([
     loadComments(own.map((i) => i._id), viewerId),
     loadComments(given.map((i) => i._id), partnerId ?? ""),
