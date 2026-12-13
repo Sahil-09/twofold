@@ -124,7 +124,7 @@ const priceCurrency = (text: string): string | undefined => {
   return undefined;
 };
 
-/** Amazon ships no og:image; the gallery lives in these two attributes instead. */
+/** Amazon ships no og:image; the gallery lives in these attributes or mobile tags instead. */
 function embeddedImage(html: string, pageUrl: string): string | undefined {
   const dynamic = /data-a-dynamic-image="([^"]+)"/.exec(html)?.[1];
   if (dynamic) {
@@ -136,8 +136,15 @@ function embeddedImage(html: string, pageUrl: string): string | undefined {
       // Not JSON: fall through to the landing image.
     }
   }
-  const landing = /<img\b[^>]*\bid="landingImage"[^>]*>/i.exec(html)?.[0];
-  return landing ? absolute(attrMap(landing).src, pageUrl) : undefined;
+  const tag =
+    /<img\b[^>]*\bid="landingImage"[^>]*>/i.exec(html)?.[0] ??
+    /<img\b[^>]*\bid="main-image"[^>]*>/i.exec(html)?.[0];
+  if (tag) {
+    const attrs = attrMap(tag);
+    return absolute(attrs["data-a-hires"] ?? attrs.src, pageUrl);
+  }
+  const mobileJson = /"landingImageUrl"\s*:\s*"([^"]+)"/.exec(html)?.[1];
+  return mobileJson ? absolute(mobileJson, pageUrl) : undefined;
 }
 
 function scanOffscreen(html: string): { amount: number; currency?: string } | undefined {
@@ -152,14 +159,33 @@ function scanOffscreen(html: string): { amount: number; currency?: string } | un
   return undefined;
 }
 
-/** Amazon's price is an offscreen span, not JSON-LD or a meta tag. The main buy-box
- * price sits in these blocks; spans elsewhere are often a struck-through list price. */
+function priceParts(html: string): { amount: number; currency?: string } | undefined {
+  const symbol = /<span\b[^>]*\bclass="[^"]*\ba-price-symbol\b[^"]*"[^>]*>([^<]+)<\/span>/i.exec(html)?.[1];
+  const whole = /<span\b[^>]*\bclass="[^"]*\ba-price-whole\b[^"]*"[^>]*>([\d.,]+)/i.exec(html)?.[1];
+  if (!symbol || !whole) return undefined;
+  const fraction = /<span\b[^>]*\bclass="[^"]*\ba-price-fraction\b[^"]*"[^>]*>(\d+)<\/span>/i.exec(html)?.[1];
+  const currency = priceCurrency(decodeEntities(symbol));
+  const amount = fraction
+    ? toNumber(`${whole.replace(/[.,]/g, "")}.${fraction}`)
+    : toNumber(whole);
+  return amount !== undefined && currency ? { amount, currency } : undefined;
+}
+
+/** Amazon's price lives in priceToPay/corePriceDisplay (offscreen or symbol+whole spans),
+ * not JSON-LD or meta tags. Spans elsewhere are often a struck-through list price. */
 function offscreenPrice(html: string): { amount: number; currency?: string } | undefined {
-  const block =
-    /<div\b[^>]*(?:id="corePriceDisplay[^"]*"|class="[^"]*priceToPay[^"]*")[^>]*>([\s\S]{0,4000}?)<\/div>/i.exec(
-      html,
-    )?.[1];
-  return (block ? scanOffscreen(block) : undefined) ?? scanOffscreen(html);
+  const fromPay = (scope: string) => {
+    const pay = /\bclass="[^"]*\bpriceToPay\b[^"]*"[^>]*>([\s\S]{0,800})/i.exec(scope)?.[1];
+    // The rendered symbol+whole is the priceToPay itself; an offscreen in the same
+    // block is often a struck-through list price, so read the render first.
+    return pay ? (priceParts(pay) ?? scanOffscreen(pay)) : undefined;
+  };
+  const coreBlock = /\bid="corePriceDisplay[^"]*"[^>]*>([\s\S]{0,8000})/i.exec(html)?.[1];
+  if (coreBlock) {
+    const hit = fromPay(coreBlock) ?? scanOffscreen(coreBlock) ?? priceParts(coreBlock);
+    if (hit) return hit;
+  }
+  return fromPay(html) ?? scanOffscreen(html);
 }
 
 /** Many shops skip OG and JSON-LD and just ship schema.org microdata. */
@@ -267,10 +293,14 @@ export function toNumber(value: unknown): number | undefined {
   if (typeof value !== "string") return undefined;
   const cleaned = value.replace(/[^\d.,]/g, "");
   if (!cleaned) return undefined;
-  const amount =
-    cleaned.lastIndexOf(",") > cleaned.lastIndexOf(".")
-      ? cleaned.replace(/\./g, "").replace(",", ".")
-      : cleaned.replace(/,/g, "");
+  const lastComma = cleaned.lastIndexOf(",");
+  const lastDot = cleaned.lastIndexOf(".");
+  const commaIsDecimal =
+    lastComma > lastDot &&
+    (lastDot !== -1 || (cleaned.indexOf(",") === lastComma && !/,\d{3}$/.test(cleaned)));
+  const amount = commaIsDecimal
+    ? cleaned.replace(/\./g, "").replace(",", ".")
+    : cleaned.replace(/,/g, "");
   const parsed = Number(amount);
   return Number.isFinite(parsed) ? parsed : undefined;
 }
