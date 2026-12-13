@@ -67,6 +67,8 @@ test("survives broken JSON-LD", () => {
 test("reads European and thousands-separated prices", () => {
   assert.equal(toNumber("1.299,00 €"), 1299);
   assert.equal(toNumber("$1,299.00"), 1299);
+  assert.equal(toNumber("₹2,899"), 2899);
+  assert.equal(toNumber("₹1,59,900"), 159900);
   assert.equal(toNumber("89,5"), 89.5);
   assert.equal(toNumber("free"), undefined);
   assert.equal(toNumber(12), 12);
@@ -125,6 +127,29 @@ test("prefers the Amazon buy-box price over a struck-through list price", () => 
     </div>`;
   const draft = parseProduct(html, "https://www.amazon.in/dp/X3");
   assert.equal(draft.priceAmount, 12499);
+  assert.equal(draft.priceCurrency, "INR");
+});
+
+test("reads Amazon mobile main-image and priceToPay when a-offscreen is empty", () => {
+  const html = `
+    <html><head>
+      <title>Spigen Parallax MagFit : Amazon.in: Electronics</title>
+    </head><body>
+      <img src="https://m.media-amazon.com/images/S/al-eu/store-logo._SS200_.jpg" id="amznStoresBylineLogoImage"/>
+      <img src="https://m.media-amazon.com/images/I/61kIbjt84iL._AC_UF350,350_QL50_.jpg"
+           id="main-image"
+           data-a-hires="https://m.media-amazon.com/images/I/61kIbjt84iL._AC_UF1000,1000_QL80_.jpg"/>
+      <div id="corePriceDisplay_mobile_feature_div">
+        <div class="a-section"><div class="a-section">
+          <span class="a-price priceToPay"><span class="a-offscreen"> </span><span aria-hidden="true"><span class="a-price-symbol">₹</span><span class="a-price-whole">1,599</span></span></span>
+          <span class="a-price a-text-price"><span class="a-offscreen">₹2,899</span></span>
+        </div></div>
+      </div>
+    </body></html>`;
+  const draft = parseProduct(html, "https://www.amazon.in/dp/B0DL7WVXJW");
+  assert.equal(draft.title, "Spigen Parallax MagFit");
+  assert.equal(draft.imageUrl, "https://m.media-amazon.com/images/I/61kIbjt84iL.jpg");
+  assert.equal(draft.priceAmount, 1599);
   assert.equal(draft.priceCurrency, "INR");
 });
 
