@@ -213,11 +213,15 @@ function visiblePrice(html: string): { amount: number; currency?: string } | und
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ");
-  const match = text.match(/₹\s?([\d,]+(?:\.\d+)?)/);
-  if (!match) return undefined;
-  const amount = toNumber(match[1]);
-  if (amount === undefined) return undefined;
-  return { amount, currency: "INR" };
+  // Shops that lead with an EMI ("₹1,083.25/mo or ₹13,999") want the full price,
+  // not the instalment. Force the whole amount and skip instalment suffixes.
+  const re = /₹\s?([\d,]+(?:\.\d+)?)(?![\d.,]|\s*\/\s*(?:mo|month|week|wk|day|hr|hour)\b)/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text))) {
+    const amount = toNumber(match[1]);
+    if (amount !== undefined) return { amount, currency: "INR" };
+  }
+  return undefined;
 }
 
 function jsonLd(html: string): unknown[] {
@@ -379,6 +383,22 @@ export function parseProduct(html: string, pageUrl: string): Draft {
       if (/logo|favicon|icon|avatar|sprite|tracking|pixel|shield|badge/i.test(candidate)) continue;
       image = candidate;
       break;
+    }
+  }
+
+  if (!image) {
+    // Rendered shops (Google Store) put the hero in a CSS background-image on a
+    // labelled role="img" div. Prefer the one labelled with the product title;
+    // nav carousels carry many other labelled backgrounds, so never take those.
+    const bgRe = /<[^>]*\bstyle="[^"]*background-image:\s*url\(([^)]+)\)[^"]*"[^>]*>/gi;
+    let bgMatch: RegExpExecArray | null;
+    while ((bgMatch = bgRe.exec(html))) {
+      const tag = bgMatch[0];
+      const label = /\b(?:aria-label|title|alt)="([^"]*)"/i.exec(tag)?.[1];
+      if (!title || !label || !label.toLowerCase().includes(title.toLowerCase())) continue;
+      const candidate = bgMatch[1].replace(/^["']|["']$/g, "");
+      image = absolute(candidate, pageUrl);
+      if (image) break;
     }
   }
 

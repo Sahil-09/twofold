@@ -167,6 +167,30 @@ test("falls back to schema.org microdata itemprop price", () => {
   assert.equal(withSpan.priceCurrency, undefined);
 });
 
+test("skips an EMI instalment and takes the full rendered price", () => {
+  const html = `<html><body>
+    <h1>Google Fitbit Air</h1>
+    <div>₹1,083.25/mo with 12-mo no-cost EMI or ₹13,999</div>
+    <div>MRP: ₹13,999 (Incl. of all taxes)</div>
+  </body></html>`;
+  const draft = parseProduct(html, "https://store.google.com/in/config/google_fitbit_air");
+  assert.equal(draft.title, "Google Fitbit Air");
+  assert.equal(draft.priceAmount, 13999);
+  assert.equal(draft.priceCurrency, "INR");
+});
+
+test("reads a CSS background-image hero labelled with the product title", () => {
+  const html = `<html><head><title>Google Fitbit Air</title></head><body>
+    <div role="img" aria-label="Watches &amp; Trackers"
+         style="background-image: url(https://lh3.googleusercontent.com/nav-thumbnail)"></div>
+    <h1>Google Fitbit Air</h1>
+    <div role="img" aria-label="Google Fitbit Air (Obsidian)"
+         style="background-image: url(https://lh3.googleusercontent.com/hero-image)"></div>
+  </body></html>`;
+  const draft = parseProduct(html, "https://store.google.com/in/config/google_fitbit_air");
+  assert.equal(draft.imageUrl, "https://lh3.googleusercontent.com/hero-image");
+});
+
 test("cleans Flipkart and Myntra title wrappers", () => {
   const flipkart = parseProduct(
     `<title>Buy Wildcraft Backpack Online at Best Prices in India - Flipkart.com</title>`,

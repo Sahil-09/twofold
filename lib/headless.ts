@@ -7,6 +7,10 @@ const fail = (error: string): PageResult => ({ ok: false, error });
 
 const CACHE_TTL = 5 * 60 * 1000;
 const CACHE_MAX = 20;
+// Rendered SPAs (e.g. the Google Store) put the product title, price and hero far
+// down a multi-megabyte DOM; the 2MB network cap in ssrf.ts doesn't apply here —
+// the browser has already loaded the whole page.
+const RENDER_MAX_BYTES = MAX_BYTES * 3;
 const pageCache = new Map<string, { html: string; expires: number }>();
 
 function cachedHtml(url: string): string | undefined {
@@ -88,7 +92,7 @@ export async function fetchRendered(rawUrl: string): Promise<PageResult> {
         await page.waitForTimeout(1_500);
       }
       const finalUrl = page.url();
-      return { ok: true, html: html.slice(0, MAX_BYTES), finalUrl };
+      return { ok: true, html: html.slice(0, RENDER_MAX_BYTES), finalUrl };
     } finally {
       await page.close();
       await context.close();
