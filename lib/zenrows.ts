@@ -1,6 +1,7 @@
 import { MAX_BYTES, validateUrl, type PageResult } from "./ssrf.ts";
 
-const TIMEOUT_MS = 20_000;
+// H&M's product HTML is ~1.7MB and takes 30-41s through the proxy; 20s lost every read.
+const TIMEOUT_MS = 60_000;
 const DOMAINS_TTL = 24 * 60 * 60 * 1000;
 
 const fail = (error: string): PageResult => ({ ok: false, error });

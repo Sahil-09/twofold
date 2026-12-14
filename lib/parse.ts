@@ -359,8 +359,24 @@ function upscaleImage(url: string | undefined): string | undefined {
 export function parseProduct(html: string, pageUrl: string): Draft {
   const products: Record<string, unknown>[] = [];
   collectProducts(jsonLd(html), products);
-  // Prefer a Product that actually carries a price over the first one found.
-  const product = products.find((p) => offerPricing(p.offers) !== undefined) ?? products[0];
+  // H&M groups every colour as a Product with its own offer: the first one is not
+  // necessarily the page being viewed, so match by id before taking any priced one.
+  let pageId: string | undefined;
+  try {
+    pageId = /productpage[.\-/](\d+)/i.exec(new URL(pageUrl).pathname)?.[1];
+  } catch {
+    // An empty pageUrl is normal in tests.
+  }
+  const isForPage = (p: Record<string, unknown>) => {
+    if (!pageId) return false;
+    const offers = Array.isArray(p.offers) ? p.offers : [p.offers];
+    return [p.url, ...offers.map((offer) => (offer as Record<string, unknown> | null)?.url)]
+      .some((value) => typeof value === "string" && value.includes(pageId));
+  };
+  const product =
+    products.find((p) => isForPage(p) && offerPricing(p.offers) !== undefined) ??
+    products.find((p) => offerPricing(p.offers) !== undefined) ??
+    products[0];
   const meta = metaTags(html);
 
   const titleTag = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];

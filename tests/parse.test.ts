@@ -271,6 +271,41 @@ test("strips ad-click params but keeps product params", () => {
   );
 });
 
+test("reads the variant on the page, not the first colour in the group", () => {
+  const ld = JSON.stringify({
+    "@type": "ProductGroup",
+    hasVariant: [
+      {
+        "@type": "Product",
+        name: "Skinny High Waist Jeans - Black",
+        image: "https://img.test/black.jpg",
+        offers: {
+          url: "https://www2.hm.com/en_in/productpage.1207354001.html",
+          price: 499,
+          priceCurrency: "INR",
+        },
+      },
+      {
+        "@type": "Product",
+        name: "Skinny High Waist Jeans - Denim blue",
+        image: "https://img.test/blue.jpg",
+        offers: {
+          url: "https://www2.hm.com/en_in/productpage.1207354031.html",
+          price: 1499,
+          priceCurrency: "INR",
+        },
+      },
+    ],
+  });
+  const draft = parseProduct(
+    `<script type="application/ld+json">${ld}</script>`,
+    "https://www2.hm.com/en_in/productpage.1207354031.html",
+  );
+  assert.equal(draft.title, "Skinny High Waist Jeans - Denim blue");
+  assert.equal(draft.priceAmount, 1499);
+  assert.equal(draft.priceCurrency, "INR");
+});
+
 test("builds a readable title from a product URL", () => {
   assert.equal(
     titleFromUrl("https://shop.example/products/linen-robe-natural"),
