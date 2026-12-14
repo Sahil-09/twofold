@@ -61,7 +61,10 @@ export function ItemCard({
 
   // The wide list shows the shop next to the priority chip; a narrow grid card shows it under the title.
   const compactStore = host ? (
-    <span className="layout-store truncate text-label-sm text-outline">{host}</span>
+    <span className="layout-store inline-flex min-w-0 items-center gap-1 text-label-sm text-outline">
+      <Icon name="globe" className="h-3.5 w-3.5 shrink-0" />
+      <span className="truncate">{host}</span>
+    </span>
   ) : null;
 
   if (mine) {
@@ -88,6 +91,12 @@ export function ItemCard({
                 className="h-[var(--thumb-h)] w-[var(--thumb-w)] transition-transform duration-500 group-hover:scale-105"
               />
             </Link>
+            {host ? (
+              <span className="shop-pill absolute bottom-2 left-2 inline-flex max-w-[80%] items-center gap-1 rounded-lg bg-surface-lowest/90 px-2 py-1 text-label-sm font-medium text-on-surface shadow-sm backdrop-blur-sm">
+                <Icon name="globe" className="h-3.5 w-3.5 shrink-0 text-primary" />
+                <span className="truncate">{host}</span>
+              </span>
+            ) : null}
             {item.claim?.bought ? (
               <span className="absolute bottom-1 right-1 grid h-5 w-5 place-items-center rounded-full bg-surface-lowest/90 text-primary backdrop-blur-sm">
                 <Icon name="check" className="h-3 w-3" />
@@ -97,7 +106,11 @@ export function ItemCard({
 
           <div className="min-w-0 flex-1">
             <h2 className="item-title line-clamp-2 text-title-md font-bold leading-snug">{item.title}</h2>
-            {compactStore}
+            {item.note ? (
+              <div className="item-note grid-note mt-1 rounded-2xl bg-surface-low p-3">
+                <p className="text-label-sm italic text-on-surface-variant">“{item.note}”</p>
+              </div>
+            ) : null}
             <div className="item-price-row mt-1 flex items-baseline gap-2">
               {item.price ? (
                 <span
@@ -116,7 +129,6 @@ export function ItemCard({
               ) : null}
             </div>
             <div className="layout-secondary mt-2 flex items-center gap-1.5 text-on-surface-variant">
-              <Icon name="hourglass" className="h-3.5 w-3.5" />
               <span className="text-label-sm">
                 Added {added}
                 {item.occasion?.label ? ` for ${item.occasion.label}` : ""}
@@ -131,13 +143,6 @@ export function ItemCard({
           </div>
         ) : null}
 
-        <CommentThread
-          itemId={item.id}
-          comments={item.comments}
-          mine
-          partnerName={partnerName}
-        />
-
         {item.claim ? (
           <div className="animate-pop flex items-center gap-2 rounded-2xl bg-primary-fixed/40 px-3 py-2">
             <Icon
@@ -151,8 +156,8 @@ export function ItemCard({
           </div>
         ) : null}
 
-        <div className="item-footer flex items-center justify-between pt-1">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="item-footer flex flex-wrap items-center justify-between gap-y-2 pt-1">
+          <div className="footer-status flex min-w-0 items-center gap-2">
             <span className="chip bg-surface-low text-on-surface-variant">
               {item.archivedAt ? (
                 <>
@@ -162,48 +167,48 @@ export function ItemCard({
               ) : hitTarget ? (
                 <>
                   <Icon name="checkCircle" className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-primary">Target hit</span>
                 </>
               ) : item.occasion?.label ? (
                 <>
-                  <Icon name="cake" className="h-3.5 w-3.5" />
-                  Special Occasion
+                  <Icon name="gift" className="h-3.5 w-3.5" />
                 </>
               ) : (
                 <>
                   <Icon name="hourglass" className="h-3.5 w-3.5" />
-                  Still wishing for
                 </>
               )}
             </span>
             {item.secret ? (
               <span className="chip bg-primary-fixed text-on-primary-fixed" title="Only you can see this">
                 <Icon name="lock" className="h-3 w-3" />
-                Secret
               </span>
             ) : null}
           </div>
 
-          <div className="flex items-center gap-1">
-            <Link
-              href={`/item/${item.id}`}
-              aria-label="Edit wish"
+          <Link
+            href={`/item/${item.id}`}
+            aria-label="Edit wish"
+            className="ml-auto grid h-8 w-8 place-items-center rounded-full bg-surface-low text-outline transition-colors hover:text-primary"
+          >
+            <Icon name="pencil" className="h-4 w-4" />
+          </Link>
+          {item.url ? (
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-label={`Open on ${host}`}
               className="grid h-8 w-8 place-items-center rounded-full bg-surface-low text-outline transition-colors hover:text-primary"
             >
-              <Icon name="pencil" className="h-4 w-4" />
-            </Link>
-            {item.url ? (
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noreferrer noopener"
-                aria-label={`Open on ${host}`}
-                className="grid h-8 w-8 place-items-center rounded-full bg-surface-low text-outline transition-colors hover:text-primary"
-              >
-                <Icon name="external" className="h-4 w-4" />
-              </a>
-            ) : null}
-          </div>
+              <Icon name="external" className="h-4 w-4" />
+            </a>
+          ) : null}
+          <CommentThread
+            itemId={item.id}
+            comments={item.comments}
+            mine
+            partnerName={partnerName}
+          />
         </div>
       </article>
     );
@@ -261,6 +266,15 @@ export function ItemCard({
           {item.quantity > 1 ? (
             <span className="text-label-sm text-outline">×{item.quantity}</span>
           ) : null}
+          <span className="grid-note-control ml-auto">
+            <CommentThread
+              itemId={item.id}
+              comments={item.comments}
+              mine={false}
+              partnerName={partnerName}
+              panelHostId={`notes-${item.id}`}
+            />
+          </span>
         </span>
       </div>
 
@@ -271,13 +285,6 @@ export function ItemCard({
           </p>
         </div>
       ) : null}
-
-      <CommentThread
-        itemId={item.id}
-        comments={item.comments}
-        mine={false}
-        partnerName={partnerName}
-      />
 
       {item.claim?.bought ? (
         <>
@@ -344,6 +351,17 @@ export function ItemCard({
           </button>
         </form>
       )}
+
+      <div className="list-note item-footer flex flex-wrap items-center justify-end gap-y-2 pt-1">
+        <CommentThread
+          itemId={item.id}
+          comments={item.comments}
+          mine={false}
+          partnerName={partnerName}
+        />
+      </div>
+
+      <div id={`notes-${item.id}`} className="notes-host" />
     </article>
   );
 }
