@@ -5,16 +5,31 @@ export type Draft = {
   priceCurrency?: string;
 };
 
+/** Ad-click params make some shops (H&M) refuse a proxy fetch; product params stay. */
+const TRACKING_PARAM = /^(utm_|gclid$|gbraid$|gad_source$|gad_campaignid$|dclid$|fbclid$|msclkid$|igshid$|mc_cid$|mc_eid$)/i;
+
+function cleanLink(link: string): string {
+  try {
+    const url = new URL(link);
+    for (const key of [...url.searchParams.keys()]) {
+      if (TRACKING_PARAM.test(key)) url.searchParams.delete(key);
+    }
+    return url.toString();
+  } catch {
+    return link;
+  }
+}
+
 /** Pulls the first URL out of pasted text, and accepts a bare domain. */
 export function normalizeLink(raw: string): string | undefined {
   const text = raw.trim();
   if (!text) return undefined;
 
   const inline = /https?:\/\/[^\s"'<>]+/i.exec(text);
-  if (inline) return inline[0].replace(/[.,;:)\]]+$/, "");
+  if (inline) return cleanLink(inline[0].replace(/[.,;:)\]]+$/, ""));
 
   if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(text)) {
-    return `https://${text}`.replace(/[.,;:)\]]+$/, "");
+    return cleanLink(`https://${text}`.replace(/[.,;:)\]]+$/, ""));
   }
   return undefined;
 }

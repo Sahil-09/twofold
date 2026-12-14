@@ -261,6 +261,16 @@ test("finds a link inside pasted share text", () => {
   assert.equal(normalizeLink(""), undefined);
 });
 
+test("strips ad-click params but keeps product params", () => {
+  const pasted =
+    "https://www2.hm.com/en_in/productpage.1275784023.html?utm_source=google&utm_medium=cpc&utm_campaign=mkt_in|mpl_google|lng_eng&gad_source=1&gbraid=0AAAAADvrmzR&gclid=Cj0KCQiA";
+  assert.equal(normalizeLink(pasted), "https://www2.hm.com/en_in/productpage.1275784023.html");
+  assert.equal(
+    normalizeLink("https://shop.example/p/robe?color=green&utm_source=ads"),
+    "https://shop.example/p/robe?color=green",
+  );
+});
+
 test("builds a readable title from a product URL", () => {
   assert.equal(
     titleFromUrl("https://shop.example/products/linen-robe-natural"),
