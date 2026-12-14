@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import type { ListSort, ListState } from "@/lib/list";
 import { PRIORITIES } from "@/lib/priority";
@@ -94,6 +95,7 @@ export function ListControls({
   const pathname = usePathname();
   const [text, setText] = useState(q);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   // The URL lands a beat after the tap, so a second quick tap would read the old URL and drop
   // the first filter. The pending set lives here instead.
@@ -112,6 +114,11 @@ export function ListControls({
     const query = search.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
+
+  // The overlay is portalled to <body> below: <main> animates a transform on entry, and a
+  // transformed ancestor would make these fixed elements position against <main>, not the
+  // viewport — flashing the closed sidebar into view for the length of that animation.
+  useEffect(() => setMounted(true), []);
 
   // Keep the box and the pending set in step with back/forward.
   useEffect(() => {
@@ -190,100 +197,107 @@ export function ListControls({
         </div>
       </div>
 
-      <div
-        aria-hidden
-        onClick={() => setFiltersOpen(false)}
-        className={`fixed inset-0 z-[55] bg-black/50 transition-opacity duration-300 ${
-          filtersOpen ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      />
+      {mounted
+        ? createPortal(
+            <>
+              <div
+                aria-hidden
+                onClick={() => setFiltersOpen(false)}
+                className={`fixed inset-0 z-[55] bg-black/50 transition-opacity duration-300 ${
+                  filtersOpen ? "opacity-100" : "pointer-events-none opacity-0"
+                }`}
+              />
 
-      <aside
-        role="dialog"
-        aria-label="Filters"
-        aria-modal={filtersOpen}
-        aria-hidden={!filtersOpen}
-        inert={!filtersOpen}
-        className={`fixed inset-y-0 right-0 z-[60] flex w-[min(20rem,88vw)] flex-col bg-surface-lowest p-6 shadow-nav transition-transform duration-300 ease-out ${
-          filtersOpen ? "translate-x-0" : "pointer-events-none translate-x-full"
-        }`}
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-title-md font-bold">Filters</h2>
-          <button
-            type="button"
-            aria-label="Close filters"
-            onClick={() => setFiltersOpen(false)}
-            className="grid h-9 w-9 place-items-center rounded-full bg-surface-low text-on-surface-variant transition-colors hover:text-primary active:scale-95"
-          >
-            <Icon name="close" className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="mt-7 flex flex-col gap-5">
-          <Field label="Priority">
-            <Select
-              label="Filter by priority"
-              value={priority}
-              onChange={(value) => write({ priority: value as Priority | "all" })}
-              active={priority !== "all"}
-              block
-            >
-              <option value="all">All priorities</option>
-              {PRIORITIES.map((entry) => (
-                <option key={entry.value} value={entry.value}>
-                  {entry.short}
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          {showState ? (
-            <Field label="Plan">
-              <Select
-                label="Filter by plan"
-                value={state}
-                onChange={(value) => write({ state: value as ListState })}
-                active={state !== "all"}
-                block
+              <aside
+                role="dialog"
+                aria-label="Filters"
+                aria-modal={filtersOpen}
+                aria-hidden={!filtersOpen}
+                inert={!filtersOpen}
+                className={`fixed inset-y-0 right-0 z-[60] flex w-[min(20rem,88vw)] flex-col bg-surface-lowest p-6 shadow-nav transition-transform duration-300 ease-out ${
+                  filtersOpen ? "translate-x-0" : "pointer-events-none translate-x-full"
+                }`}
               >
-                <option value="all">All wishes</option>
-                <option value="planned">Planned by me</option>
-                <option value="unplanned">Not planned</option>
-              </Select>
-            </Field>
-          ) : null}
+                <div className="flex items-center justify-between">
+                  <h2 className="text-title-md font-bold">Filters</h2>
+                  <button
+                    type="button"
+                    aria-label="Close filters"
+                    onClick={() => setFiltersOpen(false)}
+                    className="grid h-9 w-9 place-items-center rounded-full bg-surface-low text-on-surface-variant transition-colors hover:text-primary active:scale-95"
+                  >
+                    <Icon name="close" className="h-4 w-4" />
+                  </button>
+                </div>
 
-          <Field label="Sort by">
-            <Select
-              label="Sort wishes"
-              value={sort}
-              onChange={(value) => write({ sort: value as ListSort })}
-              active={sort !== "wanted"}
-              block
-            >
-              {SORTS.filter((entry) => showPriceSort || !entry.value.startsWith("price")).map((entry) => (
-                <option key={entry.value} value={entry.value}>
-                  {entry.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
+                <div className="mt-7 flex flex-col gap-5">
+                  <Field label="Priority">
+                    <Select
+                      label="Filter by priority"
+                      value={priority}
+                      onChange={(value) => write({ priority: value as Priority | "all" })}
+                      active={priority !== "all"}
+                      block
+                    >
+                      <option value="all">All priorities</option>
+                      {PRIORITIES.map((entry) => (
+                        <option key={entry.value} value={entry.value}>
+                          {entry.short}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
 
-        <div className="mt-auto flex flex-col gap-2 pt-6">
-          <p aria-live="polite" className="text-center text-label-md text-on-surface-variant">
-            {shown} of {total} wishes
-          </p>
-          <button type="button" onClick={clear} className="btn-soft w-full">
-            <Icon name="repeat" className="h-4 w-4" />
-            Clear filters
-          </button>
-          <button type="button" onClick={() => setFiltersOpen(false)} className="btn-primary w-full">
-            Show {shown} {shown === 1 ? "wish" : "wishes"}
-          </button>
-        </div>
-      </aside>
+                  {showState ? (
+                    <Field label="Plan">
+                      <Select
+                        label="Filter by plan"
+                        value={state}
+                        onChange={(value) => write({ state: value as ListState })}
+                        active={state !== "all"}
+                        block
+                      >
+                        <option value="all">All wishes</option>
+                        <option value="planned">Planned by me</option>
+                        <option value="unplanned">Not planned</option>
+                      </Select>
+                    </Field>
+                  ) : null}
+
+                  <Field label="Sort by">
+                    <Select
+                      label="Sort wishes"
+                      value={sort}
+                      onChange={(value) => write({ sort: value as ListSort })}
+                      active={sort !== "wanted"}
+                      block
+                    >
+                      {SORTS.filter((entry) => showPriceSort || !entry.value.startsWith("price")).map((entry) => (
+                        <option key={entry.value} value={entry.value}>
+                          {entry.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </div>
+
+                <div className="mt-auto flex flex-col gap-2 pt-6">
+                  <p aria-live="polite" className="text-center text-label-md text-on-surface-variant">
+                    {shown} of {total} wishes
+                  </p>
+                  <button type="button" onClick={clear} className="btn-soft w-full">
+                    <Icon name="repeat" className="h-4 w-4" />
+                    Clear filters
+                  </button>
+                  <button type="button" onClick={() => setFiltersOpen(false)} className="btn-primary w-full">
+                    Show {shown} {shown === 1 ? "wish" : "wishes"}
+                  </button>
+                </div>
+              </aside>
+            </>,
+            document.body,
+          )
+        : null}
     </>
   );
 }
